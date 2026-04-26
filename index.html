@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lotofácil Pro - Apostas Múltiplas</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #209869; text-align: center; margin-bottom: 10px; }
+        
+        .config-panel { background: #f9f9f9; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #eee; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; align-items: center; }
+        .config-group { display: flex; align-items: center; gap: 10px; }
+        select { padding: 8px; border-radius: 5px; border: 1px solid #ccc; font-size: 1em; }
+
+        .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 30px; }
+        button { padding: 12px 25px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.2s; font-size: 1em; }
+        .btn-draw { background: #209869; color: white; }
+        .btn-reset { background: #e74c3c; color: white; }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        
+        .jogos-lista { display: grid; gap: 10px; }
+        .jogo-card { background: #fff; border: 1px solid #eee; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; transition: 0.2s; }
+        .jogo-card:hover { background: #fdfdfd; border-color: #209869; }
+        .jogo-label { font-weight: bold; color: #209869; min-width: 60px; font-size: 0.9em; }
+        .ball { width: 30px; height: 30px; background: #209869; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85em; font-weight: bold; }
+        
+        .probabilidades { margin-top: 25px; padding: 20px; background: #e9f5ef; border-radius: 10px; border-left: 6px solid #209869; }
+        .prob-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Gerador de Apostas Múltiplas</h2>
+    
+    <div class="config-panel">
+        <div class="config-group">
+            <label><strong>Dezenas por jogo:</strong></label>
+            <select id="qtdDezenas">
+                <option value="15">15 Dezenas</option>
+                <option value="16">16 Dezenas</option>
+                <option value="17">17 Dezenas</option>
+                <option value="18">18 Dezenas</option>
+                <option value="19">19 Dezenas</option>
+                <option value="20">20 Dezenas</option>
+            </select>
+        </div>
+        <div class="config-group">
+            <label><strong>Quantidade de jogos:</strong></label>
+            <select id="qtdJogos">
+                <option value="1">1 Jogo</option>
+                <option value="5">5 Jogos</option>
+                <option value="10" selected>10 Jogos</option>
+                <option value="20">20 Jogos</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-draw" onclick="gerarMúltiplosJogos()">Sortear Jogos</button>
+        <button class="btn-reset" onclick="limpar()">Zerar</button>
+    </div>
+
+    <div id="listaJogos" class="jogos-lista"></div>
+
+    <div id="infoEstatistica" class="probabilidades" style="display:none;">
+        <strong>Probabilidades de acerto (15 pontos) com <span id="labelDezenas">15</span> dezenas:</strong>
+        <div class="prob-grid" id="probContent">
+            </div>
+    </div>
+</div>
+
+<script>
+    const tabelaProbabilidades = {
+        15: { 15: "3.268.760", 14: "21.791", 13: "691", 12: "59", 11: "11" },
+        16: { 15: "204.297", 14: "3.026", 13: "162", 12: "21", 11: "5" },
+        17: { 15: "24.035", 14: "600", 13: "49", 12: "9", 11: "3,7" },
+        18: { 15: "4.005", 14: "152", 13: "18", 12: "5", 11: "2,9" },
+        19: { 15: "843", 14: "46", 13: "8", 12: "3", 11: "2" },
+        20: { 15: "211", 14: "16", 13: "3,9", 12: "2,1", 11: "1,2" }
+    };
+
+    function gerarDezenas(qtd) {
+        let dezenas = [];
+        while(dezenas.length < qtd) {
+            let num = Math.floor(Math.random() * 25) + 1;
+            if(!dezenas.includes(num)) dezenas.push(num);
+        }
+        return dezenas.sort((a, b) => a - b);
+    }
+
+    function atualizarProbabilidades(qtd) {
+        const prob = tabelaProbabilidades[qtd];
+        document.getElementById('labelDezenas').innerText = qtd;
+        const container = document.getElementById('probContent');
+        container.innerHTML = `
+            <span><strong>15 Pontos:</strong> 1 em ${prob[15]}</span>
+            <span><strong>14 Pontos:</strong> 1 em ${prob[14]}</span>
+            <span><strong>13 Pontos:</strong> 1 em ${prob[13]}</span>
+            <span><strong>12 Pontos:</strong> 1 em ${prob[12]}</span>
+            <span><strong>11 Pontos:</strong> 1 em ${prob[11]}</span>
+        `;
+    }
+
+    function gerarMúltiplosJogos() {
+        const qtdDezenas = parseInt(document.getElementById('qtdDezenas').value);
+        const qtdJogos = parseInt(document.getElementById('qtdJogos').value);
+        const lista = document.getElementById('listaJogos');
+        const info = document.getElementById('infoEstatistica');
+        
+        lista.innerHTML = '';
+        
+        for(let i = 1; i <= qtdJogos; i++) {
+            const jogo = gerarDezenas(qtdDezenas);
+            const card = document.createElement('div');
+            card.className = 'jogo-card';
+            
+            let html = `<span class="jogo-label">Jogo ${i}:</span>`;
+            jogo.forEach(n => {
+                html += `<div class="ball">${n.toString().padStart(2, '0')}</div>`;
+            });
+            
+            card.innerHTML = html;
+            lista.appendChild(card);
+        }
+        
+        atualizarProbabilidades(qtdDezenas);
+        info.style.display = 'block';
+    }
+
+    function limpar() {
+        document.getElementById('listaJogos').innerHTML = '';
+        document.getElementById('infoEstatistica').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>
